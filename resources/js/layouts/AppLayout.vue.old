@@ -1,0 +1,197 @@
+<script setup>
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+
+const logout = () => {
+    if (confirm('Are you sure you want to logout?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/logout';
+
+        const csrfToken = document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute('content');
+        if (csrfToken) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = '_token';
+            csrfInput.value = csrfToken;
+            form.appendChild(csrfInput);
+        }
+
+        document.body.appendChild(form);
+        form.submit();
+    }
+};
+</script>
+
+<template>
+    <div class="app-layout">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-brand">
+                <Link href="/dashboard" class="logo"> 🤖 Marketing AI </Link>
+            </div>
+
+            <div class="navbar-menu">
+                <Link
+                    href="/dashboard"
+                    class="nav-link"
+                    :class="{ active: $page.url === '/dashboard' }"
+                >
+                    📊 Dashboard
+                </Link>
+                <Link
+                    href="/chat"
+                    class="nav-link"
+                    :class="{ active: $page.url.startsWith('/chat') }"
+                >
+                    💬 Chat
+                </Link>
+                <Link
+                    href="/campaigns"
+                    class="nav-link"
+                    :class="{ active: $page.url.startsWith('/campaigns') }"
+                >
+                    📱 Campaigns
+                </Link>
+                <Link
+                    href="/recommendations"
+                    class="nav-link"
+                    :class="{
+                        active: $page.url.startsWith('/recommendations'),
+                    }"
+                >
+                    💡 Recommendations
+                </Link>
+                <Link
+                    href="/reports"
+                    class="nav-link"
+                    :class="{ active: $page.url.startsWith('/reports') }"
+                >
+                    📄 Reports
+                </Link>
+            </div>
+
+            <div class="navbar-user">
+                <span class="user-name">{{ user?.name }}</span>
+                <button @click="logout" class="btn-logout">Logout</button>
+            </div>
+        </nav>
+
+        <!-- Page Content -->
+        <main class="page-content">
+            <slot />
+        </main>
+    </div>
+</template>
+
+<style scoped>
+.app-layout {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f5f5f5;
+}
+
+.navbar {
+    background: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.navbar-brand .logo {
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-decoration: none;
+    color: #2563eb;
+}
+
+.navbar-menu {
+    display: flex;
+    gap: 0.5rem;
+    flex: 1;
+}
+
+.nav-link {
+    padding: 0.5rem 1rem;
+    text-decoration: none;
+    color: #4b5563;
+    border-radius: 0.5rem;
+    transition: all 0.2s;
+    font-weight: 500;
+}
+
+.nav-link:hover {
+    background: #f3f4f6;
+    color: #2563eb;
+}
+
+.nav-link.active {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.navbar-user {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.user-name {
+    font-weight: 500;
+    color: #374151;
+}
+
+.btn-logout {
+    padding: 0.5rem 1rem;
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.2s;
+}
+
+.btn-logout:hover {
+    background: #dc2626;
+}
+
+.page-content {
+    flex: 1;
+    padding: 2rem;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 1rem;
+    }
+
+    .navbar-menu {
+        order: 3;
+        width: 100%;
+        margin-top: 1rem;
+        overflow-x: auto;
+    }
+
+    .user-name {
+        display: none;
+    }
+}
+</style>

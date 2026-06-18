@@ -1,0 +1,580 @@
+<script setup>
+import { ref, computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import AppLayout from '@/layouts/AppLayout.vue';
+import CampaignUpload from '@/components/CampaignUpload.vue';
+
+const page = usePage();
+const props = defineProps({
+    stats: Object,
+    recentCampaigns: Array,
+    pendingRecommendations: Number,
+});
+
+const user = computed(() => page.props.auth.user);
+const loading = ref(false);
+const showUploadModal = ref(false);
+
+const handleUploadComplete = (result) => {
+    showUploadModal.value = false;
+    window.location.reload();
+};
+
+const formatNumber = (value) => {
+    return new Intl.NumberFormat('en-KE').format(value);
+};
+
+const formatPlatform = (platform) => {
+    const platforms = {
+        google_ads: 'Google Ads',
+        meta: 'Meta',
+        facebook: 'Facebook',
+        instagram: 'Instagram',
+        tiktok: 'TikTok',
+    };
+    return platforms[platform] || platform;
+};
+
+const getRoiClass = (roi) => {
+    if (roi > 100) return 'positive';
+    if (roi > 0) return 'neutral';
+    return 'negative';
+};
+</script>
+
+<template>
+    <AppLayout>
+        <div class="dashboard-container">
+            <!-- Header -->
+            <div class="page-header">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p class="subtitle">Welcome back, {{ user?.name }}</p>
+                </div>
+                <button @click="showUploadModal = true" class="btn-primary">
+                    Upload Campaign Data
+                </button>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Campaigns</div>
+                    <div class="stat-value">
+                        {{ stats?.total_campaigns || 0 }}
+                    </div>
+                    <div class="stat-change">All platforms</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Active Campaigns</div>
+                    <div class="stat-value">
+                        {{ stats?.active_campaigns || 0 }}
+                    </div>
+                    <div class="stat-change">Currently running</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Total Spend</div>
+                    <div class="stat-value">
+                        KES {{ formatNumber(stats?.total_spend || 0) }}
+                    </div>
+                    <div class="stat-change">Lifetime</div>
+                </div>
+
+                <div class="stat-card highlight">
+                    <div class="stat-label">Total Conversions</div>
+                    <div class="stat-value">
+                        {{ formatNumber(stats?.total_conversions || 0) }}
+                    </div>
+                    <div class="stat-change">All campaigns</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Average CTR</div>
+                    <div class="stat-value">{{ stats?.avg_ctr || 0 }}%</div>
+                    <div class="stat-change">Click-through rate</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Average ROI</div>
+                    <div class="stat-value">{{ stats?.avg_roi || 0 }}%</div>
+                    <div class="stat-change">Return on investment</div>
+                </div>
+            </div>
+
+            <!-- Recent Campaigns -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>Recent Campaigns</h2>
+                    <a href="/campaigns" class="link">View all</a>
+                </div>
+
+                <div
+                    class="campaigns-table"
+                    v-if="recentCampaigns && recentCampaigns.length > 0"
+                >
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Campaign</th>
+                                <th>Platform</th>
+                                <th>Status</th>
+                                <th>Spend</th>
+                                <th>Conversions</th>
+                                <th>CTR</th>
+                                <th>ROI</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="campaign in recentCampaigns"
+                                :key="campaign.id"
+                            >
+                                <td class="campaign-name">
+                                    {{ campaign.name }}
+                                </td>
+                                <td>
+                                    <span class="platform-badge">
+                                        {{ formatPlatform(campaign.platform) }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span
+                                        class="status-badge"
+                                        :class="campaign.status"
+                                    >
+                                        {{ campaign.status }}
+                                    </span>
+                                </td>
+                                <td>KES {{ formatNumber(campaign.spend) }}</td>
+                                <td>
+                                    {{ formatNumber(campaign.conversions) }}
+                                </td>
+                                <td>{{ campaign.ctr }}%</td>
+                                <td>
+                                    <span
+                                        class="roi-badge"
+                                        :class="getRoiClass(campaign.roi)"
+                                    >
+                                        {{ campaign.roi }}%
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div v-else class="empty-state">
+                    <p>
+                        No campaigns yet. Upload campaign data to get started.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <a href="/chat" class="action-card">
+                    <div class="action-icon">
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke-width="1.5"
+                            stroke="currentColor"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
+                            />
+                        </svg>
+                    </div>
+                    <div class="action-content">
+                        <h3>Ask AI Assistant</h3>
+                        <p>Get insights about your campaigns</p>
+                    </div>
+                </a>
+
+                <a href="/recommendations" class="action-card">
+                    <div class="action-icon">
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke-width="1.5"
+                            stroke="currentColor"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"
+                            />
+                        </svg>
+                    </div>
+                    <div class="action-content">
+                        <h3>View Recommendations</h3>
+                        <p>
+                            {{ pendingRecommendations || 0 }} pending
+                            suggestions
+                        </p>
+                    </div>
+                </a>
+
+                <a href="/reports" class="action-card">
+                    <div class="action-icon">
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke-width="1.5"
+                            stroke="currentColor"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"
+                            />
+                        </svg>
+                    </div>
+                    <div class="action-content">
+                        <h3>Generate Report</h3>
+                        <p>Create performance reports</p>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Upload Modal -->
+            <div
+                v-if="showUploadModal"
+                class="modal-overlay"
+                @click="showUploadModal = false"
+            >
+                <div class="modal-content" @click.stop>
+                    <div class="modal-header">
+                        <h3>Upload Campaign Data</h3>
+                        <button
+                            @click="showUploadModal = false"
+                            class="modal-close"
+                        >
+                            &times;
+                        </button>
+                    </div>
+                    <CampaignUpload @upload-complete="handleUploadComplete" />
+                </div>
+            </div>
+        </div>
+    </AppLayout>
+</template>
+
+<style scoped>
+.dashboard-container {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.page-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #111827;
+    margin: 0;
+}
+
+.subtitle {
+    color: #6b7280;
+    margin-top: 0.25rem;
+}
+
+.btn-primary {
+    padding: 0.75rem 1.5rem;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.stat-card.highlight {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 0.5rem;
+}
+
+.stat-card.highlight .stat-label {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 0.25rem;
+}
+
+.stat-card.highlight .stat-value {
+    color: white;
+}
+
+.stat-change {
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+
+.stat-card.highlight .stat-change {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.section-card {
+    background: white;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.section-header h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0;
+}
+
+.link {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+.campaigns-table {
+    overflow-x: auto;
+}
+
+.campaigns-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.campaigns-table th {
+    text-align: left;
+    padding: 0.75rem;
+    border-bottom: 2px solid #e5e7eb;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.campaigns-table td {
+    padding: 1rem 0.75rem;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.campaign-name {
+    font-weight: 500;
+    color: #111827;
+}
+
+.platform-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    background: #eff6ff;
+    color: #1e40af;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-badge.active {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-badge.paused {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-badge.ended {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.roi-badge {
+    font-weight: 600;
+}
+
+.roi-badge.positive {
+    color: #10b981;
+}
+
+.roi-badge.neutral {
+    color: #f59e0b;
+}
+
+.roi-badge.negative {
+    color: #ef4444;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #6b7280;
+}
+
+.quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+.action-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: white;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.action-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.action-icon {
+    width: 3rem;
+    height: 3rem;
+    flex-shrink: 0;
+    color: #2563eb;
+}
+
+.action-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.action-content h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 0.25rem 0;
+}
+
+.action-content p {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin: 0;
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 0.75rem;
+    padding: 2rem;
+    max-width: 600px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.modal-header h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 2rem;
+    color: #9ca3af;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.modal-close:hover {
+    color: #374151;
+}
+</style>
